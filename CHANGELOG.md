@@ -1,3 +1,7 @@
+## 2.0.4
+
+* Chore: Bump `material_ui` to `^1.10.0` and `cupertino_ui` to `^1.1.6`.
+
 ## 2.0.3
 
 * Chore: Bump `material_ui` to `^1.7.0` and `cupertino_ui` to `^1.1.3`.
