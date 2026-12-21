@@ -53,12 +53,8 @@ class _RoundedWithCustomCursorState extends State<RoundedWithCustomCursor> {
               defaultPinTheme: defaultPinTheme,
               validator: (value) => value == '2222' ? null : 'Pin is incorrect',
               hapticFeedbackType: HapticFeedbackType.lightImpact,
-              onCompleted: (pin) {
-                debugPrint('onCompleted: $pin');
-              },
-              onChanged: (value) {
-                debugPrint('onChanged: $value');
-              },
+              // Send the pin to your server here. Never print or log it: it is a secret.
+              onCompleted: (pin) => debugPrint('Pin completed'),
               cursor: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [

@@ -1,0 +1,186 @@
+# flutter_pinput
+
+> `flutter_pinput` provides `Pinput`, a customizable PIN code and OTP (one-time code) input field for Flutter with
+> iOS and Android SMS autofill, clipboard paste, form validation and custom keyboard support. Built on the decoupled
+> `material_ui` / `cupertino_ui` packages. Version 2.1.0, Flutter >=3.47.0, Dart >=3.13.0, MIT.
+
+This file is for AI coding agents that add `flutter_pinput` to an app. To change the package itself, read `AGENTS.md`
+in the repository instead.
+
+- pub.dev: https://pub.dev/packages/flutter_pinput
+- Source: https://github.com/SunnatilloShavkatov/flutter_pinput
+- API (all public symbols): `lib/src/pinput.dart` and the files it lists as `part`
+- Runnable examples: `example/lib/main.dart` (OTP screen with Android SMS autofill, server check, resend),
+  `example/lib/demo/` (style gallery, `flutter run -t lib/demo/demo.dart`); guide in `example/README.md`
+
+## Identity — get this right first
+
+- Package: `flutter_pinput`. Import: `import 'package:flutter_pinput/flutter_pinput.dart';`
+- Widget: `Pinput`. It is NOT the `pinput` package: never write `package:pinput/pinput.dart`, never add both.
+- Material comes from `material_ui`: `import 'package:material_ui/material_ui.dart';`, not
+  `package:flutter/material.dart`. `Pinput` needs a `MaterialApp`/`Theme`, `Localizations` and `Directionality`
+  from `material_ui` above it (debug asserts). If other dependencies still use `flutter/material.dart`, wrap the app
+  with `MaterialUiCompatibilityBridge` in `MaterialApp.builder` (see the `material_ui` docs).
+- Text input types (`TextInputFormatter`, `FilteringTextInputFormatter`, `HapticFeedback`) come from
+  `package:flutter/services.dart`.
+
+## Install
+
+```sh
+flutter pub add flutter_pinput material_ui
+```
+
+## Minimal OTP screen
+
+```dart
+import 'package:flutter/services.dart';
+import 'package:flutter_pinput/flutter_pinput.dart';
+import 'package:material_ui/material_ui.dart';
+
+class OtpField extends StatefulWidget {
+  const OtpField({required this.onCode, super.key});
+
+  final ValueChanged<String> onCode;
+
+  @override
+  State<OtpField> createState() => _OtpFieldState();
+}
+
+class _OtpFieldState extends State<OtpField> {
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Pinput(
+    length: 6,
+    controller: _controller,
+    focusNode: _focusNode,
+    autofocus: true,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    onCompleted: widget.onCode, // send to the server; never log it
+  );
+}
+```
+
+## Main API
+
+- `Pinput({...})` — default look, themed per state with `PinTheme`.
+- `Pinput.builder(builder: (BuildContext context, PinItemState state) => Widget, ...)` — you draw each pin.
+  `PinItemState` has `value` (the character or ''), `index`, `type` (`PinItemStateType`).
+- Common parameters: `length` (default 6), `controller`, `focusNode`, `onChanged`, `onCompleted`, `onSubmitted`,
+  `validator`, `pinputAutovalidateMode` (`onSubmit` default, `disabled`), `errorText`, `forceErrorState`,
+  `errorBuilder`, `showErrorWhenFocused`, `enabled`, `readOnly`, `autofocus`, `obscureText`, `obscuringCharacter`,
+  `obscuringWidget`, `keyboardType` (default `TextInputType.number`), `inputFormatters`, `autofillHints`
+  (default `[AutofillHints.oneTimeCode]`), `closeKeyboardWhenCompleted` (default true), `useNativeKeyboard`,
+  `smsRetriever`, `listenForMultipleSmsCodes`, `onClipboardFound`, `hapticFeedbackType`, `separatorBuilder`,
+  `restorationId`, `onTapOutside`, `onTapUpOutside`.
+- Look (default constructor only): `defaultPinTheme`, `focusedPinTheme`, `submittedPinTheme`, `followingPinTheme`,
+  `disabledPinTheme`, `errorPinTheme`, `showCursor`, `cursor`, `isCursorAnimationEnabled`, `preFilledWidget`,
+  `pinAnimationType` (`none`, `scale`, `fade`, `slide`, `rotation`), `animationDuration`, `animationCurve`.
+- `PinTheme({width, height, textStyle, decoration, margin, padding, constraints})` with `copyWith`,
+  `copyDecorationWith`, `copyBorderWith`, `apply`.
+- Pin states: `focused`, `submitted` (filled), `following` (empty, after the focused one), `disabled`, `error`.
+  `PinItemStateType.initial` is deprecated and never produced.
+- `TextEditingController` extension: `setText(pin)`, `append(char, maxLength)`, `delete()`, `moveCursorToEnd()`,
+  `length` (in characters).
+
+## Recipes
+
+PIN / passcode (hidden):
+
+```dart
+Pinput(
+  length: 4,
+  obscureText: true,
+  obscuringCharacter: '●',
+  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+  onCompleted: unlock,
+)
+```
+
+Form validation:
+
+```dart
+final formKey = GlobalKey<FormState>();
+
+Form(
+  key: formKey,
+  child: Pinput(
+    validator: (pin) => pin != null && pin.length == 6 ? null : 'Enter all 6 digits',
+  ),
+);
+// Later, e.g. in a button handler: formKey.currentState!.validate();
+```
+
+Server says the code is wrong:
+
+```dart
+Pinput(forceErrorState: hasServerError, errorText: hasServerError ? 'Wrong code' : null)
+```
+
+Custom keyboard (no system keyboard):
+
+```dart
+Pinput(controller: controller, useNativeKeyboard: false);
+// In your key handlers:
+controller.append(digit, 6);
+controller.delete();
+```
+
+Android SMS autofill with `smart_auth` (add `smart_auth` to the app; iOS autofill needs nothing):
+
+```dart
+class SmsRetrieverImpl implements SmsRetriever {
+  const SmsRetrieverImpl(this.smartAuth);
+
+  final SmartAuth smartAuth;
+
+  @override
+  Future<void> dispose() => smartAuth.removeUserConsentApiListener();
+
+  @override
+  Future<String?> getSmsCode() async {
+    final res = await smartAuth.getSmsWithUserConsentApi();
+    return res.data?.code;
+  }
+}
+
+// In State: late final smsRetriever = SmsRetrieverImpl(SmartAuth.instance); created once, not in build.
+Pinput(smsRetriever: smsRetriever, listenForMultipleSmsCodes: true)
+```
+
+For the SMS Retriever API (no user prompt) use `getSmsWithRetrieverApi()` / `removeSmsRetrieverApiListener()`; the
+SMS must contain the app signature. `firebase_auth` users: call `controller.setText(credential.smsCode!)` in
+`verificationCompleted`.
+
+## Rules for agents
+
+- Create `TextEditingController`, `FocusNode` and `SmsRetriever` in `initState` (or as fields) and dispose the
+  controller and focus node in `dispose`. Pinput disposes the `SmsRetriever` itself; never create one in `build`.
+- Never call `setText`, `append`, `delete`, `requestFocus` or `validate` inside `build`.
+- Never print, log, send to analytics or store the pin. Check codes on the server, not with a hard-coded value.
+- Numeric codes: add `FilteringTextInputFormatter.digitsOnly`. `keyboardType` alone does not filter pasted text.
+- PINs: `obscureText: true`. An obscured pin is never written to state restoration.
+- Keep `enableSuggestions` and `enableIMEPersonalizedLearning` false (defaults).
+- `onClipboardFound` reads the clipboard automatically (on appear and app resume, only while enabled and empty).
+  Use it only if the product wants that; otherwise rely on the paste menu and SMS autofill.
+- SMS and clipboard codes are entered only if they have `length` characters, digits only for a number keyboard and
+  pass `inputFormatters` unchanged — make sure `length` matches the code your server sends.
+- Use `Pinput.builder` only for fully custom pins; it ignores the theme, cursor and obscuring parameters.
+- Show server errors with `forceErrorState` + `errorText`; clear the field with `controller.clear()` for a retry.
+
+## Common mistakes
+
+- `import 'package:pinput/pinput.dart'` or `pinput:` in pubspec — wrong package.
+- `import 'package:flutter/material.dart'` together with Pinput — `Theme`/`Material` not found (debug assert).
+- `Pinput(smsRetriever: SmsRetrieverImpl(SmartAuth.instance))` inside `build` — restarts listening on every
+  rebuild.
+- `onCompleted: (pin) => print(pin)` — leaks the code to device logs.
+- Expecting `onClipboardFound` for `123-456` with a 6-digit number Pinput — it is rejected by design.

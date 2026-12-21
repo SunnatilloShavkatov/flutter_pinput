@@ -1,46 +1,41 @@
-<div align="center">
-
-<h1>Flutter pin code input</h1>
-
-<h3>Need anything Flutter related? Reach out on <a href="https://www.linkedin.com/in/sunnatillo-shavkatov-430789216/">LinkedIn</a></h3>
+# flutter_pinput
 
 [![Pub package](https://img.shields.io/pub/v/flutter_pinput.svg)](https://pub.dev/packages/flutter_pinput)
-[![GitHub stars](https://img.shields.io/github/stars/SunnatilloShavkatov/flutter_pinput.svg?style=flat&logo=github&colorB=deeppink&label=stars)](https://github.com/SunnatilloShavkatov/flutter_pinput)
-[![style: effective dart](https://img.shields.io/badge/style-effective_dart-40c4ff.svg)](https://github.com/tenhobi/effective_dart)
-[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://opensource.org/licenses/MIT)
+[![GitHub stars](https://img.shields.io/github/stars/SunnatilloShavkatov/flutter_pinput.svg?style=flat&logo=github&label=stars)](https://github.com/SunnatilloShavkatov/flutter_pinput)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
 
-</div>
+`Pinput` is a PIN code and one-time code (OTP) input field for Flutter: a row of boxes, one per character.
 
-Flutter Pinput is an easy-to-use and customizable pin code input field. It supports animated
-decoration switching, form validation, SMS autofill, custom cursor, copying from clipboard and more.
-It also comes with beautiful examples you can choose from.
+- Looks: a `PinTheme` for each pin state (default, focused, filled, following, disabled, error), animated changes,
+  custom cursor, separators, `Pinput.builder` for fully custom pins.
+- Input: SMS autofill on iOS and Android, clipboard paste, obscured PINs, custom on-screen keyboards.
+- Forms: `validator`, `errorText`, `forceErrorState`, works inside `Form`.
+- Safe defaults for codes: SMS and clipboard codes are checked before they are entered, an obscured PIN is never
+  saved by state restoration, keyboard suggestions and learning are off.
 
-## Features
+> Package `flutter_pinput`, import `package:flutter_pinput/flutter_pinput.dart`, widget `Pinput`.
+> It is not the `pinput` package: don't mix the two imports in one app.
 
-- Animated decoration switching
-- Form validation
-- SMS autofill on iOS
-- SMS autofill on Android
-- Standard cursor
-- Custom cursor
-- Cursor animation
-- Copy from clipboard
-- Ready for custom keyboard
-- Standard paste option
-- Obscuring character
-- Obscuring widget
-- Haptic feedback
-- Close keyboard after completion
-- Beautiful [examples](https://github.com/SunnatilloShavkatov/flutter_pinput/tree/master/example/lib)
+## Contents
 
-## Installation
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Styling](#styling)
+- [SMS autofill](#sms-autofill)
+- [Controller, focus, validation](#controller-focus-validation)
+- [Custom pins and keyboards](#custom-pins-and-keyboards)
+- [Security checklist for OTP and PIN screens](#security-checklist-for-otp-and-pin-screens)
+- [Main parameters](#main-parameters)
+- [FAQ](#faq)
+- [Example app](#example-app)
+- [For AI agents](#for-ai-agents)
 
-Requires Flutter `>=3.47.0` (Dart `>=3.13.0`).
+## Install
 
-```yaml
-dependencies:
-  flutter_pinput: ^2.0.0
-  material_ui: ^1.5.0
+Needs Flutter `3.47` or newer (Dart `3.13`).
+
+```sh
+flutter pub add flutter_pinput material_ui
 ```
 
 ```dart
@@ -48,302 +43,332 @@ import 'package:flutter_pinput/flutter_pinput.dart';
 import 'package:material_ui/material_ui.dart';
 ```
 
-## Migrating to 2.0.0
+`Pinput` is built on [`material_ui`](https://pub.dev/packages/material_ui) and
+[`cupertino_ui`](https://pub.dev/packages/cupertino_ui), the packages that replace `package:flutter/material.dart` and
+`package:flutter/cupertino.dart`. Put it under a `MaterialApp` from `material_ui`. If some of your dependencies still
+use `package:flutter/material.dart`, wrap the app with `MaterialUiCompatibilityBridge` in `MaterialApp.builder`. On an
+older Flutter, stay on `flutter_pinput: 1.0.3`.
 
-`flutter_pinput` 2.0.0 is built on the decoupled [`material_ui`](https://pub.dev/packages/material_ui)
-and [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) packages. They are separate copies of
-`package:flutter/material.dart`, so `Pinput` only finds the `Material`, `Theme` and localizations
-that come from `material_ui`.
+## Quick start
 
-1. Upgrade Flutter to `3.47` or newer.
-2. Add `material_ui` to your `pubspec.yaml` and change
-   `import 'package:flutter/material.dart';` to `import 'package:material_ui/material_ui.dart';`
-   (see the [material_ui migration guide](https://pub.dev/packages/material_ui)).
-3. If some of your dependencies still use `package:flutter/material.dart`, wrap your app with
-   `MaterialUiCompatibilityBridge` via `MaterialApp.builder`.
-4. Remove `hintLocales` if you passed it to `Pinput`.
-
-Can't upgrade yet? Stay on `flutter_pinput: 1.0.3`.
-
-## Demo
-
-|                                                                 [Live Demo](https://rebrand.ly/6390b8)                                                                 |                                                      Rounded With Shadows                                                      |                                                      Rounded With Cursor                                                       |
-|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------:|
-| <a href="https://rebrand.ly/6390b8"><img width="300" src="https://user-images.githubusercontent.com/26390946/155666045-aa93bf48-f8e7-407c-bb19-bc247d9e12bd.png"/></a> | <img width="300" src="https://user-images.githubusercontent.com/26390946/155599527-fe934f2c-5124-4754-bbf6-bb97d55a77c0.gif"/> | <img width="300" src="https://user-images.githubusercontent.com/26390946/155599870-03387689-7be2-4a30-8e6f-90136a0515be.gif"/> |
-
-|                                                         Rounded Filled                                                         |                                                       With Bottom Cursor                                                       |                                                             Filled                                                             |
-|:------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------:|
-| <img width="300" src="https://user-images.githubusercontent.com/26390946/155600099-d0a02f55-09e6-4142-92de-066cd71cf211.gif"/> | <img width="300" src="https://user-images.githubusercontent.com/26390946/155600276-0380b3b4-3d9c-4ea8-87d0-4f7ebd86e460.gif"/> | <img width="300" src="https://user-images.githubusercontent.com/26390946/155600427-901c1eae-e565-4cf8-a338-8ac40eb1149c.gif"/> |
-
-## Getting Started
-
-A pin has 6 states: `default`, `focused`, `submitted`, `following`, `disabled` and `error`.
-You can customize each state with its own `PinTheme`. Pin smoothly animates from one state to
-another automatically.
-
-### `PinTheme`
-
-| Property    | Type                 | Default |
-|-------------|----------------------|:-------:|
-| width       | `double`             | `56.0`  |
-| height      | `double`             | `60.0`  |
-| textStyle   | `TextStyle`          |    —    |
-| decoration  | `BoxDecoration`      |    —    |
-| margin      | `EdgeInsetsGeometry` |    —    |
-| padding     | `EdgeInsetsGeometry` |    —    |
-| constraints | `BoxConstraints`     |    —    |
-
-Standard Pinput:
+A 6-digit code that is checked on your server:
 
 ```dart
-Widget buildPinput() {
-  return Pinput(
-    onCompleted: (pin) => debugPrint(pin),
+import 'package:flutter/services.dart';
+import 'package:flutter_pinput/flutter_pinput.dart';
+import 'package:material_ui/material_ui.dart';
+
+class OtpField extends StatelessWidget {
+  const OtpField({super.key, required this.onCode});
+
+  /// Sends the code to your backend. The backend decides whether it is right.
+  final ValueChanged<String> onCode;
+
+  @override
+  Widget build(BuildContext context) => Pinput(
+    length: 6,
+    autofocus: true,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    onCompleted: onCode,
   );
 }
 ```
 
-To customize it, create `defaultPinTheme` first:
+What you get without extra setup:
+
+- a number keyboard, and the keyboard closes when all 6 digits are in;
+- the iOS one-time code suggestion above the keyboard (`autofillHints` is `[AutofillHints.oneTimeCode]`);
+- paste from the clipboard through the long-press menu.
+
+## Styling
+
+Each pin is a box described by a `PinTheme`: `width` (default 56), `height` (60), `textStyle`, `decoration`
+(`BoxDecoration`), `margin`, `padding`, `constraints`.
+
+Pass `defaultPinTheme`, then derive the other states from it, changing only what differs:
+
+| Parameter           | Used for                                                       |
+|---------------------|----------------------------------------------------------------|
+| `defaultPinTheme`   | every pin that has no other theme                              |
+| `focusedPinTheme`   | the pin where the next character goes                          |
+| `submittedPinTheme` | pins that already have a character                             |
+| `followingPinTheme` | empty pins after the focused one                               |
+| `disabledPinTheme`  | all pins when `enabled: false`                                 |
+| `errorPinTheme`     | all pins when there is an error (validator, `forceErrorState`) |
 
 ```dart
-const defaultPinTheme = PinTheme(
+final defaultPinTheme = PinTheme(
   width: 56,
-  height: 56,
-  textStyle: TextStyle(
-    fontSize: 20,
-    color: Color.fromRGBO(30, 60, 87, 1),
-    fontWeight: FontWeight.w600,
-  ),
+  height: 60,
+  textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
   decoration: BoxDecoration(
-    border: Border.fromBorderSide(
-      BorderSide(color: Color.fromRGBO(234, 239, 243, 1)),
-    ),
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    color: const Color(0xFFF2F4F7),
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: Colors.transparent),
   ),
 );
-```
 
-If you want all pins to look the same, don't pass other themes. Otherwise create
-`focusedPinTheme`, `submittedPinTheme`, `followingPinTheme` or `errorPinTheme` from
-`defaultPinTheme`:
-
-```dart
-final focusedPinTheme = defaultPinTheme.copyDecorationWith(
-  border: Border.all(color: const Color.fromRGBO(114, 178, 238, 1)),
-  borderRadius: BorderRadius.circular(8),
-);
-
-final submittedPinTheme = defaultPinTheme.copyDecorationWith(
-  color: const Color.fromRGBO(234, 239, 243, 1),
+Pinput(
+  defaultPinTheme: defaultPinTheme,
+  focusedPinTheme: defaultPinTheme.copyBorderWith(border: Border.all(color: Colors.blue, width: 2)),
+  submittedPinTheme: defaultPinTheme.copyDecorationWith(color: const Color(0xFFE3ECFF)),
+  errorPinTheme: defaultPinTheme.copyBorderWith(border: Border.all(color: Colors.red)),
 );
 ```
 
-Put everything together:
+Use the `copyWith`, `copyDecorationWith` and `copyBorderWith` helpers rather than building each theme from scratch.
 
-```dart
-Widget buildPinput() {
-  const defaultPinTheme = PinTheme(
-    width: 56,
-    height: 56,
-    textStyle: TextStyle(
-      fontSize: 20,
-      color: Color.fromRGBO(30, 60, 87, 1),
-      fontWeight: FontWeight.w600,
-    ),
-    decoration: BoxDecoration(
-      border: Border.fromBorderSide(
-        BorderSide(color: Color.fromRGBO(234, 239, 243, 1)),
-      ),
-      borderRadius: BorderRadius.all(Radius.circular(20)),
-    ),
-  );
+More looks:
 
-  final focusedPinTheme = defaultPinTheme.copyDecorationWith(
-    border: Border.all(color: const Color.fromRGBO(114, 178, 238, 1)),
-    borderRadius: BorderRadius.circular(8),
-  );
+- `separatorBuilder: (index) => const SizedBox(width: 8)` puts a widget between pins;
+- `showCursor`, `cursor` (any widget), `isCursorAnimationEnabled`;
+- `pinAnimationType` (`scale`, `fade`, `slide`, `rotation`, `none`), `animationCurve`, `animationDuration`;
+- `preFilledWidget` is shown in empty pins, for example `Text('-')`;
+- `obscureText: true` with `obscuringCharacter` (default `•`) or `obscuringWidget` hides the characters.
 
-  final submittedPinTheme = defaultPinTheme.copyDecorationWith(
-    color: const Color.fromRGBO(234, 239, 243, 1),
-  );
-
-  return Pinput(
-    defaultPinTheme: defaultPinTheme,
-    focusedPinTheme: focusedPinTheme,
-    submittedPinTheme: submittedPinTheme,
-    validator: (pin) => pin == '2222' ? null : 'Pin is incorrect',
-    pinputAutovalidateMode: PinputAutovalidateMode.onSubmit,
-    showCursor: true,
-    onCompleted: (pin) => debugPrint(pin),
-  );
-}
-```
-
-## SMS Autofill
+## SMS autofill
 
 ### iOS
 
-Works out of the box — tap the code shown above the keyboard.
+Nothing to set up: iOS shows the code from the SMS above the keyboard, and one tap enters it. Autofill needs a real
+device, and the SMS text must mark the code in a way iOS understands (for example "Your code is 123456").
 
 ### Android
 
-#### With `firebase_auth`
+Android needs an `SmsRetriever`: a small class that waits for the SMS and returns the code. The usual way to write one
+is with [`smart_auth`](https://pub.dev/packages/smart_auth), which wraps both Google APIs:
 
-If you are using [firebase_auth](https://firebase.flutter.dev/docs/auth/phone#verificationcompleted),
-set the controller's value in the `verificationCompleted` callback:
+| API                                                                                            | User sees                                      | SMS must contain                                                                |
+|------------------------------------------------------------------------------------------------|------------------------------------------------|---------------------------------------------------------------------------------|
+| [SMS User Consent](https://developers.google.com/identity/sms-retriever/user-consent/overview) | a prompt "Allow the app to read this message?" | a 4–10 character code; nothing app-specific                                     |
+| [SMS Retriever](https://developers.google.com/identity/sms-retriever/overview)                 | nothing, the code goes in by itself            | your app signature (11 characters), from `SmartAuth.instance.getAppSignature()` |
 
+The app signature differs between debug and release signing; your backend needs the release one.
+
+```dart
+import 'package:smart_auth/smart_auth.dart';
+
+/// SMS User Consent API. For the SMS Retriever API call getSmsWithRetrieverApi and removeSmsRetrieverApiListener.
+class UserConsentSmsRetriever implements SmsRetriever {
+  const UserConsentSmsRetriever(this.smartAuth);
+
+  final SmartAuth smartAuth;
+
+  @override
+  Future<String?> getSmsCode() async {
+    final result = await smartAuth.getSmsWithUserConsentApi();
+    return result.data?.code;
+  }
+
+  @override
+  Future<void> dispose() => smartAuth.removeUserConsentApiListener();
+}
 ```
-final pinController = TextEditingController();
 
-Pinput(
-  controller: pinController,
-);
+```dart
+class _OtpScreenState extends State<OtpScreen> {
+  // Create it once, not in build(). Only Android needs it.
+  final SmsRetriever? _smsRetriever =
+      defaultTargetPlatform == TargetPlatform.android ? UserConsentSmsRetriever(SmartAuth.instance) : null;
+
+  @override
+  Widget build(BuildContext context) => Pinput(
+    smsRetriever: _smsRetriever,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    onCompleted: verifyOnServer,
+  );
+}
+```
+
+How `Pinput` treats your retriever:
+
+- It enters a code only if the code has exactly `length` characters, only digits when `keyboardType` is a number
+  keyboard (the default), and passes your `inputFormatters` unchanged. Anything else is dropped.
+- It owns the retriever: it calls `dispose()` when it is removed or gets another retriever. Don't share one instance
+  between two `Pinput`s.
+- It asks for one code. For "Resend code", either pass `listenForMultipleSmsCodes: true` (it keeps listening until
+  `getSmsCode()` returns `null` or throws), or pass a new retriever instance.
+
+### With `firebase_auth`
+
+Firebase phone auth reads the SMS for you. Put the code into the field in `verificationCompleted`:
+
+```dart
+final pinController = TextEditingController(); // a State field, disposed in dispose()
 
 await FirebaseAuth.instance.verifyPhoneNumber(
-  verificationCompleted: (PhoneAuthCredential credential) {
-    pinController.setText(credential.smsCode!);
+  phoneNumber: phoneNumber,
+  verificationCompleted: (credential) {
+    final code = credential.smsCode;
+    if (code != null) {
+      pinController.setText(code);
+    }
   },
-  verificationFailed: (FirebaseAuthException e) {},
-  codeSent: (String verificationId, int? resendToken) {},
-  codeAutoRetrievalTimeout: (String verificationId) {},
+  verificationFailed: (e) {},
+  codeSent: (verificationId, resendToken) {},
+  codeAutoRetrievalTimeout: (verificationId) {},
 );
 ```
 
-#### Without `firebase_auth`
+### Clipboard
 
-You have two options:
-[SMS Retriever API](https://developers.google.com/identity/sms-retriever/overview) and
-[SMS User Consent API](https://developers.google.com/identity/sms-retriever/user-consent/overview).
-[SmartAuth](https://pub.dev/packages/smart_auth) is a Flutter wrapper for both — add it as a
-dependency.
+`onClipboardFound` gets a code from the clipboard when `Pinput` appears and when the app comes back to the foreground,
+for example after the user copied the code in the SMS app. It is called only while `Pinput` is enabled and empty, and
+only with a code that passes the same checks as an SMS code. Fill the field yourself:
 
-##### SMS Retriever API
-
-Requires the app signature — see this
-[guide](https://stackoverflow.com/questions/53849023/android-sms-retriever-api-computing-apps-hash-string-problem).
-
-> **Note:** the app signature may differ between debug and release builds.
-
-Include the app signature in the SMS your backend sends:
-
-```text
-Your ExampleApp code is: 123456
-kg+TZ3A5qzS
-```
-
-The code is applied automatically, without user interaction.
-[Example code](example/lib/demo/sms_retriever_api_example.dart)
-
-##### SMS User Consent API
-
-No app signature needed — the user is prompted to allow reading the message.
-[Example code](example/lib/demo/user_consent_api_example.dart)
-
-<img src="https://user-images.githubusercontent.com/26390946/158870589-a2d631fa-55d7-487f-8c30-d378bab4c21d.png" height="700" alt="Request Hint" />
-
-## Tips
-
-### Controller
-
-```
-// Create controller
-final pinController = TextEditingController();
-
-// Set text programmatically
-pinController.setText('1222');
-
-// Append typed character, useful with a custom keyboard.
-// Second argument is the pin length.
-pinController.append('1', 4);
-
-// Delete last character
-pinController.delete();
-
-// Don't call setText, append or delete in build method — this is just an illustration.
-return Pinput(
+```dart
+Pinput(
   controller: pinController,
+  onClipboardFound: (code) => pinController.setText(code),
 );
 ```
 
-### Focus
+Leave `onClipboardFound` as `null` (the default) if the app must not read the clipboard without a tap. On iOS 16+
+reading the clipboard may show the system "Allow Paste" prompt.
 
-```
-// Create focus node
-final pinputFocusNode = FocusNode();
+## Controller, focus, validation
 
-// Focus Pinput
-pinputFocusNode.requestFocus();
+Create controllers, focus nodes and form keys once (in `State` fields or `initState`) and dispose them in `dispose()`.
 
-// Unfocus Pinput
-pinputFocusNode.unfocus();
-
-// Don't call requestFocus or unfocus in build method — this is just an illustration.
-return Pinput(
-  focusNode: pinputFocusNode,
-);
-```
-
-### Validation
-
-```
-// Create key
+```dart
+final pinController = TextEditingController();
+final focusNode = FocusNode();
 final formKey = GlobalKey<FormState>();
 
-// Validate manually.
-// Don't call validate in build method — this is just an illustration.
-formKey.currentState!.validate();
+pinController.setText('123456'); // replace the whole value
+pinController.append('7', 6);    // add one character, up to length 6 (custom keyboards)
+pinController.delete();          // remove the last character
+pinController.clear();           // empty the field
 
-return Form(
-  key: formKey,
-  child: Pinput(
-    // --- Without validator ---
-    // If true, error state is applied no matter what validator returns.
-    forceErrorState: true,
-    // Displayed under the Pinput.
-    errorText: 'Error',
+focusNode.requestFocus();        // open the keyboard
+focusNode.unfocus();             // close it
+```
 
-    // --- With validator ---
-    // Validates after the user taps the keyboard done button or completes the Pinput.
-    pinputAutovalidateMode: PinputAutovalidateMode.onSubmit,
-    validator: (pin) {
-      if (pin == '2224') return null;
-      // Displayed under the Pinput.
-      return 'Pin is incorrect';
-    },
+Two ways to show an error:
+
+```dart
+// 1. The server said the code is wrong.
+Pinput(
+  forceErrorState: serverError != null,
+  errorText: serverError,             // shown under the pins
+  onChanged: (_) => clearServerError(),
+);
+
+// 2. A local rule, checked by a validator. Inside a Form, formKey.currentState!.validate() also runs it.
+Pinput(
+  validator: (pin) => pin != null && pin.length == 6 ? null : 'Enter all 6 digits',
+  pinputAutovalidateMode: PinputAutovalidateMode.onSubmit, // validate on completion or the keyboard's done button
+);
+```
+
+Change the error look with `errorTextStyle` or replace it fully with `errorBuilder: (errorText, pin) => ...`. A
+validator error hides while the field is focused; set `showErrorWhenFocused: true` to keep it. `forceErrorState` is
+always shown.
+
+## Custom pins and keyboards
+
+`Pinput.builder` hands you each pin's value, index and state, and you build the widget:
+
+```dart
+Pinput.builder(
+  length: 4,
+  builder: (context, pin) => AnimatedContainer(
+    duration: const Duration(milliseconds: 150),
+    width: 56,
+    height: 56,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: switch (pin.type) {
+          PinItemStateType.focused => Colors.blue,
+          PinItemStateType.error => Colors.red,
+          _ => Colors.grey,
+        },
+      ),
+    ),
+    child: Text(pin.value, style: const TextStyle(fontSize: 22)),
   ),
 );
 ```
 
-### Digits only
+`pin.type` is one of `focused`, `submitted`, `following`, `disabled`, `error` (`initial` is deprecated and never
+used).
 
-`keyboardType: TextInputType.number` only changes the keyboard — pasted or autofilled text can still contain
-other characters. A pasted `123-456` would become `123-45` and complete the Pinput with a wrong code.
-Filter the input to keep digits only:
+For your own on-screen keyboard, set `useNativeKeyboard: false` and drive the field with `pinController.append(digit,
+length)` and `pinController.delete()`.
 
-```
-import 'package:flutter/services.dart';
+## Security checklist for OTP and PIN screens
 
-return Pinput(
-  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-);
-```
+- Check the code on your server. The app only collects it.
+- Never print, log or send the code to analytics, in `onChanged`, `onCompleted` or anywhere else.
+- Add `inputFormatters: [FilteringTextInputFormatter.digitsOnly]` for numeric codes: `keyboardType` only picks the
+  keyboard, pasted text can still contain anything (a pasted `123-456` would become `123-45`).
+- Use `obscureText: true` for PINs and passcodes. Then `Pinput` ignores `restorationId`, so the PIN is never saved
+  with the app's restoration data.
+- Keep `enableSuggestions` and `enableIMEPersonalizedLearning` at `false` (the default), so the keyboard does not learn
+  the codes.
+- Set `onClipboardFound` only if reading the clipboard without a tap is acceptable for your app.
+- Limit attempts and code lifetime on the server; the widget can't do that for you.
+
+## Main parameters
+
+| Parameter                                                        | Default                       | What it does                                            |
+|------------------------------------------------------------------|-------------------------------|---------------------------------------------------------|
+| `length`                                                         | `6`                           | Number of pins                                          |
+| `controller`, `focusNode`                                        | internal                      | Your own controller or focus node                       |
+| `onChanged`, `onCompleted`, `onSubmitted`                        | —                             | Every change, all pins filled, keyboard done button     |
+| `onTap`, `onLongPress`, `onTapOutside`                           | —                             | Gestures on the field                                   |
+| `smsRetriever`                                                   | `null`                        | Android SMS autofill, see [SMS autofill](#sms-autofill) |
+| `listenForMultipleSmsCodes`                                      | `false`                       | Keep listening for new SMS codes                        |
+| `onClipboardFound`                                               | `null`                        | Code found in the clipboard                             |
+| `keyboardType`                                                   | `TextInputType.number`        | Keyboard to show                                        |
+| `inputFormatters`                                                | `[]`                          | Filters for typed, pasted and autofilled text           |
+| `autofillHints`                                                  | `[AutofillHints.oneTimeCode]` | Autofill type                                           |
+| `obscureText`, `obscuringCharacter`, `obscuringWidget`           | `false`, `•`, —               | Hide the characters                                     |
+| `enabled`, `readOnly`, `autofocus`                               | `true`, `false`, `false`      | Field state                                             |
+| `closeKeyboardWhenCompleted`                                     | `true`                        | Close the keyboard when all pins are filled             |
+| `useNativeKeyboard`                                              | `true`                        | `false` for a custom keyboard                           |
+| `toolbarEnabled`                                                 | `true`                        | Long-press paste menu                                   |
+| `hapticFeedbackType`                                             | `disabled`                    | Vibration on each input                                 |
+| `validator`, `pinputAutovalidateMode`                            | —, `onSubmit`                 | Validation                                              |
+| `forceErrorState`, `errorText`, `errorTextStyle`, `errorBuilder` | —                             | Error display                                           |
+| `mainAxisAlignment`, `crossAxisAlignment`                        | `center`, `start`             | Layout of the row                                       |
+| `restorationId`                                                  | `null`                        | State restoration, ignored when `obscureText` is `true` |
+
+The full list with docs is on [pub.dev](https://pub.dev/documentation/flutter_pinput/latest/).
 
 ## FAQ
 
-#### Autofill isn't working on iOS?
+**iOS doesn't suggest the code.** Use a real device, not a simulator. Swap `Pinput` for a plain `TextField` with
+`autofillHints: [AutofillHints.oneTimeCode]`: if that doesn't work either, the SMS text is the problem (iOS doesn't
+recognize codes in every language or format).
 
-- Make sure you are using a real device, not a simulator.
-- Temporarily replace `Pinput` with `TextField` and check if autofill works. If not, the problem is
-  probably the SMS you are receiving — autofill doesn't work with most languages.
-- If you are on a non-stable Flutter channel, something might be broken inside the framework.
+**Android doesn't fill the code.** Check that you passed an `smsRetriever`, that the code in the SMS has exactly
+`length` characters and only digits, and, for the SMS Retriever API, that the SMS ends with the app signature of the
+build you are running.
 
-#### Using `firebase_auth`?
+**The code is entered, but onCompleted runs twice / the field fills again after a resend.** Create the controller and
+the retriever once, not in `build()`. For a resend, clear the controller and pass a new retriever.
 
-See [With `firebase_auth`](#with-firebase_auth).
+**Assertion "Pinput requires MaterialApp or Theme" or the theme is ignored.** The app uses `MaterialApp` from
+`package:flutter/material.dart`. Import `package:material_ui/material_ui.dart` instead, or add
+`MaterialUiCompatibilityBridge`.
 
-## Support
+## Example app
 
-PRs welcome! Check the [example app](https://github.com/SunnatilloShavkatov/flutter_pinput/tree/master/example/lib)
-for more templates.
+[`example/`](example) has a full phone verification screen (`lib/main.dart`) and a gallery of styles
+(`lib/demo/demo.dart`). See [`example/README.md`](example/README.md) for how to run them.
 
-Don't forget to give it a star ⭐
+## For AI agents
+
+- [`llms.txt`](llms.txt): how to add and use `flutter_pinput` in an app (install, recipes, mistakes to avoid). It ships
+  inside the package, so agents also find it in the pub cache.
+- [`AGENTS.md`](AGENTS.md): how to change this repository (map, commands, rules, tests, release steps).
+
+## Contributing
+
+Issues and pull requests are welcome on [GitHub](https://github.com/SunnatilloShavkatov/flutter_pinput). Before a pull
+request run `dart format -l 120 lib test example/lib`, `flutter analyze` and `flutter test`.
+
+Questions about Flutter? Reach out on [LinkedIn](https://www.linkedin.com/in/sunnatillo-shavkatov-430789216/).

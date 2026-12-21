@@ -1,3 +1,19 @@
+## 2.1.0
+
+* Security: SMS and clipboard codes are entered only when they have `length` characters, only digits for a number
+  `keyboardType` and pass `inputFormatters` unchanged.
+* Security: `onClipboardFound` reads the clipboard only while Pinput is enabled and empty and the clipboard has text.
+* Security: an obscured pin (`obscureText: true`) is no longer written to state restoration.
+* Security: `enableSuggestions` defaults to `false`; SMS retriever errors are printed only in debug builds.
+* Feat: `listenForMultipleSmsCodes` keeps listening for resent SMS codes.
+* Fix: `onChanged` after switching between two external controllers; `FormField` value follows controller changes.
+* Deprecate: `AndroidSmsAutofillMethod` and `PinItemStateType.initial` (both unused by Pinput).
+* Docs: `llms.txt` (guide for AI agents that use the package) and `AGENTS.md` (guide for agents that maintain it);
+  examples no longer print the entered pin.
+* Docs: Rewrote the README (quick start, styling, SMS autofill, security checklist, parameter table, FAQ).
+* Docs: Rewrote the example app as a phone verification screen (SMS autofill, server check, resend) and added
+  `example/README.md`; removed the unused `example/lib/test_examples.dart`.
+
 ## 2.0.4
 
 * Chore: Bump `material_ui` to `^1.10.0` and `cupertino_ui` to `^1.1.6`.
@@ -36,8 +52,7 @@
   [`material_ui`](https://pub.dev/packages/material_ui) and [`cupertino_ui`](https://pub.dev/packages/cupertino_ui) packages.
   `Pinput` must now be used under a `MaterialApp` / `Theme` from `material_ui`; see the migration guide in the README.
 * **Breaking:** Minimum SDK raised to Dart `3.13` / Flutter `3.47`. Stay on `1.0.3` for older Flutter versions.
-* Breaking: Removed `hintLocales` parameter (as in upstream pinput 6.0.1).
-* Sync with upstream pinput 6.0.2.
+* Breaking: Removed `hintLocales` parameter.
 * Perf: Dropped `IntrinsicWidth` (extra layout pass); layout is unchanged, verified across parent constraints.
 * Fix: Resolved pub.dev static analysis warnings (`document_ignores`, `unnecessary_unawaited`).
 * Chore: Published package now ships only `example/lib/main.dart` (archive 26 KB -> 21 KB).
@@ -53,16 +68,15 @@
 
 * Fix: Correct issue tracker URL in pubspec.yaml (changed from `.gitissues` to `/issues`).
 * Update: Update README.md with correct pub package link (changed from `pinput` to `flutter_pinput`).
-* Update: Update GitHub repository links in README.md (changed from `tkko/flutter_pinput` to `SunnatilloShavkatov/flutter_pinput`).
+* Update: GitHub repository links in README.md point to `SunnatilloShavkatov/flutter_pinput`.
 * Update: Update LinkedIn profile link in README.md.
 
 ## 1.0.1
 
 * Chore: Point `homepage`, `repository` and `issue_tracker` to this repository.
-* Chore: Removed files that only applied to the upstream repository (funding, issue templates, migration guide,
-  publish script).
+* Chore: Removed files this repository does not use (funding, issue templates, migration guide, publish script).
 
 ## 1.0.0
 
-* Initial release of `flutter_pinput`, forked from [`pinput`](https://pub.dev/packages/pinput) 5.0.3.
+* Initial release of `flutter_pinput`.
 * Breaking: Removed `SmsRetriever.listenForMultipleSms`.

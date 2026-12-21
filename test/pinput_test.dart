@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show DiagnosticPropertiesBuilder;
+import 'package:flutter/services.dart';
 import 'package:flutter_pinput/flutter_pinput.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -299,6 +299,12 @@ void main() {
     expect(fieldValue, equals('123'));
   });
 
+  testWidgets('keyboard suggestions are off by default', (WidgetTester tester) async {
+    await tester.pumpApp(const Pinput());
+
+    expect(tester.widget<EditableText>(find.byType(EditableText)).enableSuggestions, isFalse);
+  });
+
   group('autofillHints defaults to oneTimeCode', () {
     testWidgets('Pinput', (WidgetTester tester) async {
       await tester.pumpApp(const Pinput());
@@ -407,6 +413,73 @@ void main() {
       expect(controller.text, '123456');
     });
 
+    testWidgets('ignores a non-digit code with a number keyboard', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      await tester.pumpApp(Pinput(controller: controller, smsRetriever: FakeSmsRetriever('12a456')));
+      await tester.pump();
+
+      expect(controller.text, isEmpty);
+    });
+
+    testWidgets('ignores a code that inputFormatters would change', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      await tester.pumpApp(
+        Pinput(
+          controller: controller,
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[1-5]'))],
+          smsRetriever: FakeSmsRetriever('123456'),
+        ),
+      );
+      await tester.pump();
+
+      expect(controller.text, isEmpty);
+    });
+
+    testWidgets('accepts letters with a text keyboard', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      await tester.pumpApp(
+        Pinput(controller: controller, keyboardType: TextInputType.text, smsRetriever: FakeSmsRetriever('ab12cd')),
+      );
+      await tester.pump();
+
+      expect(controller.text, 'ab12cd');
+    });
+
+    testWidgets('a failing retriever leaves the pin empty', (WidgetTester tester) async {
+      final controller = TextEditingController();
+      await tester.pumpApp(
+        Pinput(
+          controller: controller,
+          smsRetriever: FakeSmsRetriever(null, error: Exception('timeout')),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(controller.text, isEmpty);
+    });
+
+    testWidgets('listens once by default', (WidgetTester tester) async {
+      final retriever = FakeSmsRetriever('123456');
+      await tester.pumpApp(Pinput(smsRetriever: retriever));
+      await tester.pump();
+
+      expect(retriever.calls, 1);
+    });
+
+    testWidgets('listenForMultipleSmsCodes enters a resent code until the retriever returns null', (
+      WidgetTester tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final retriever = _QueueSmsRetriever(['111111', '222222', null]);
+      await tester.pumpApp(Pinput(controller: controller, smsRetriever: retriever, listenForMultipleSmsCodes: true));
+      await tester.pump();
+
+      expect(controller.text, '222222');
+      expect(retriever.calls, 3);
+    });
+
     testWidgets('replacing the retriever disposes the old one and listens to the new one', (WidgetTester tester) async {
       final controller = TextEditingController();
       final first = FakeSmsRetriever(null);
@@ -434,4 +507,17 @@ void main() {
       expect(controller.text, isEmpty);
     });
   });
+}
+
+class _QueueSmsRetriever implements SmsRetriever {
+  new(this.codes);
+
+  final List<String?> codes;
+  int calls = 0;
+
+  @override
+  Future<String?> getSmsCode() async => codes[calls++];
+
+  @override
+  Future<void> dispose() async {}
 }

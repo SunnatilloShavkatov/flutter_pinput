@@ -45,11 +45,7 @@ class _PinputBuilderExampleState extends State<PinputBuilderExample> {
                       borderRadius: BorderRadius.circular(19),
                       border: Border.all(color: Colors.redAccent),
                     );
-                  case PinItemStateType.initial:
-                    return BoxDecoration(borderRadius: BorderRadius.circular(19), border: Border.all());
-                  case PinItemStateType.submitted:
-                    return BoxDecoration(borderRadius: BorderRadius.circular(19), border: Border.all());
-                  case PinItemStateType.following:
+                  case _:
                     return BoxDecoration(borderRadius: BorderRadius.circular(19), border: Border.all());
                 }
               }();
@@ -60,12 +56,8 @@ class _PinputBuilderExampleState extends State<PinputBuilderExample> {
             separatorBuilder: (index) => const SizedBox(width: 8),
             hapticFeedbackType: HapticFeedbackType.lightImpact,
             validator: (value) => value == '2222' ? null : 'Pin is incorrect',
-            onCompleted: (pin) {
-              debugPrint('onCompleted: $pin');
-            },
-            onChanged: (value) {
-              debugPrint('onChanged: $value');
-            },
+            // Send the pin to your server here. Never print or log it: it is a secret.
+            onCompleted: (pin) => debugPrint('Pin completed'),
           ),
         ),
         TextButton(

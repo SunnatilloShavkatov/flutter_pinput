@@ -32,23 +32,15 @@ class _PinItem extends StatelessWidget {
     );
   }
 
-  PinTheme _pinTheme(int index) {
-    final pintState = state._getState(index);
-    switch (pintState) {
-      case PinItemStateType.initial:
-        return _getDefaultPinTheme();
-      case PinItemStateType.focused:
-        return _pinThemeOrDefault(state.widget.focusedPinTheme);
-      case PinItemStateType.submitted:
-        return _pinThemeOrDefault(state.widget.submittedPinTheme);
-      case PinItemStateType.following:
-        return _pinThemeOrDefault(state.widget.followingPinTheme);
-      case PinItemStateType.disabled:
-        return _pinThemeOrDefault(state.widget.disabledPinTheme);
-      case PinItemStateType.error:
-        return _pinThemeOrDefault(state.widget.errorPinTheme);
-    }
-  }
+  PinTheme _pinTheme(int index) => switch (state._getState(index)) {
+    PinItemStateType.focused => _pinThemeOrDefault(state.widget.focusedPinTheme),
+    PinItemStateType.submitted => _pinThemeOrDefault(state.widget.submittedPinTheme),
+    PinItemStateType.following => _pinThemeOrDefault(state.widget.followingPinTheme),
+    PinItemStateType.disabled => _pinThemeOrDefault(state.widget.disabledPinTheme),
+    PinItemStateType.error => _pinThemeOrDefault(state.widget.errorPinTheme),
+    // The deprecated `initial` state, never produced by Pinput.
+    _ => _getDefaultPinTheme(),
+  };
 
   PinTheme _getDefaultPinTheme() => state.widget.defaultPinTheme ?? PinputConstants._defaultPinTheme;
 

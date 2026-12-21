@@ -15,13 +15,15 @@ class _PinputState extends State<Pinput>
   @override
   String get autofillId => _editableText?.autofillId ?? '';
 
+  // An obscured pin is a secret: it is not written to the restoration bucket, which the OS saves to disk.
   @override
-  String? get restorationId => widget.restorationId;
+  String? get restorationId => widget.obscureText ? null : widget.restorationId;
 
   late TextEditingValue _recentControllerValue;
   late final _PinputSelectionGestureDetectorBuilder _gestureDetectorBuilder;
   RestorableTextEditingController? _controller;
   FocusNode? _focusNode;
+  final GlobalKey<FormFieldState<String>> _formFieldKey = GlobalKey<FormFieldState<String>>();
   bool _isHovering = false;
   String? _validatorErrorText;
   SmsRetriever? _smsRetriever;
@@ -74,7 +76,7 @@ class _PinputState extends State<Pinput>
       _recentControllerValue = TextEditingValue.empty;
     }
 
-    _effectiveFocusNode.canRequestFocus = isEnabled && widget.useNativeKeyboard;
+    // canRequestFocus is set in didChangeDependencies, which runs right after initState and needs MediaQuery.
     _maybeInitSmartAuth().ignore();
     _maybeCheckClipboard().ignore();
     WidgetsBinding.instance.addObserver(this);
@@ -87,39 +89,74 @@ class _PinputState extends State<Pinput>
     }
     if (_smsRetriever == null && widget.smsRetriever != null) {
       _smsRetriever = widget.smsRetriever;
-      if (mounted) {
-        await _listenForSmsCode();
-      }
+      await _listenForSmsCode();
     }
   }
 
   Future<void> _listenForSmsCode() async {
-    if (!mounted) {
-      return;
-    }
-
     final retriever = _smsRetriever!;
-    try {
-      final res = await retriever.getSmsCode();
-
-      // Ignore late results from a retriever that was replaced or disposed meanwhile.
-      if (!mounted || !identical(retriever, _smsRetriever)) {
+    do {
+      final String? res;
+      try {
+        res = await retriever.getSmsCode();
+      } catch (e) {
+        // debugPrint also prints in release builds, and the error may carry the message text.
+        if (kDebugMode) {
+          debugPrint('SMS retriever error: $e');
+        }
         return;
       }
 
-      if (res != null && res.characters.length == widget.length) {
-        _effectiveController.setText(res);
+      // Ignore late results from a retriever that was replaced or disposed meanwhile.
+      // A null result means the retriever stopped (timeout, cancel), so Pinput stops listening too.
+      if (!mounted || !identical(retriever, _smsRetriever) || res == null) {
+        return;
       }
-    } catch (e) {
-      debugPrint('SMS retriever error: $e');
+
+      final code = _acceptExternalCode(res);
+      if (code != null) {
+        _effectiveController.setText(code);
+      }
+    } while (widget.listenForMultipleSmsCodes);
+  }
+
+  static final RegExp _digitsOnly = RegExp(r'^[0-9]+$');
+
+  /// Returns [code] when it could have been typed into this Pinput as is, otherwise null.
+  ///
+  /// Codes from SMS or the clipboard skip the keyboard, so they must have exactly [Pinput.length] characters,
+  /// only digits for a number keyboard and pass [Pinput.inputFormatters] unchanged.
+  String? _acceptExternalCode(String? code) {
+    if (code == null || code.characters.length != widget.length) {
+      return null;
     }
+    if (widget.keyboardType.index == TextInputType.number.index && !_digitsOnly.hasMatch(code)) {
+      return null;
+    }
+    var value = TextEditingValue(
+      text: code,
+      selection: TextSelection.collapsed(offset: code.length),
+    );
+    for (final formatter in widget.inputFormatters) {
+      value = formatter.formatEditUpdate(TextEditingValue.empty, value);
+    }
+    return value.text == code ? code : null;
   }
 
   void _handleTextEditingControllerChanges() {
     final textChanged = _recentControllerValue.text != _effectiveController.value.text;
     _recentControllerValue = _effectiveController.value;
     if (textChanged) {
+      _syncFormField();
       _onChanged(pin);
+    }
+  }
+
+  /// Keeps the [FormField] value in sync with changes that skip the keyboard (SMS, `controller.setText`).
+  void _syncFormField() {
+    final field = _formFieldKey.currentState;
+    if (field != null && field.value != pin) {
+      field.didChange(pin);
     }
   }
 
@@ -165,6 +202,8 @@ class _PinputState extends State<Pinput>
     if (widget.controller != oldWidget.controller) {
       oldWidget.controller?.removeListener(_handleTextEditingControllerChanges);
       widget.controller?.addListener(_handleTextEditingControllerChanges);
+      // Compare the next change with the new controller's value, not the old one's.
+      _recentControllerValue = _effectiveController.value;
     }
 
     if (widget.smsRetriever != oldWidget.smsRetriever) {
@@ -277,14 +316,17 @@ class _PinputState extends State<Pinput>
   }
 
   Future<void> _maybeCheckClipboard() async {
-    if (!mounted) {
+    // Read the clipboard only when a code can still be offered: enabled, empty field, and text on the clipboard.
+    if (!mounted || widget.onClipboardFound == null || !isEnabled) {
       return;
     }
-    if (widget.onClipboardFound != null) {
-      final clipboard = await _getClipboardOrEmpty();
-      if (mounted && clipboard.characters.length == widget.length) {
-        widget.onClipboardFound!.call(clipboard);
-      }
+    // The pin is checked after the first await: from initState the local controller is not registered yet.
+    if (!await Clipboard.hasStrings() || !mounted || pin.isNotEmpty) {
+      return;
+    }
+    final code = _acceptExternalCode(await _getClipboardOrEmpty());
+    if (mounted && code != null && pin.isEmpty) {
+      widget.onClipboardFound?.call(code);
     }
   }
 
@@ -337,6 +379,7 @@ class _PinputState extends State<Pinput>
     }
 
     return _PinputFormField(
+      key: _formFieldKey,
       enabled: isEnabled,
       validator: _validator,
       initialValue: _effectiveController.text,
@@ -396,10 +439,7 @@ class _PinputState extends State<Pinput>
         child: EditableText(
           key: editableTextKey,
           style: PinputConstants._hiddenTextStyle,
-          onChanged: (value) {
-            field.didChange(value);
-            _maybeUseHaptic(widget.hapticFeedbackType);
-          },
+          onChanged: (_) => _maybeUseHaptic(widget.hapticFeedbackType),
           showCursor: false,
           autocorrect: false,
           autofillClient: this,

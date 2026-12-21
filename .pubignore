@@ -11,6 +11,10 @@
 analysis_options.yaml
 pubspec.lock
 
+# Agent guides for maintainers (llms.txt stays in the package for agents that use it)
+AGENTS.md
+CLAUDE.md
+
 # Tests
 test/
 
@@ -28,7 +32,6 @@ build/
 # Example: keep only lib/main.dart + pubspec.yaml (pub.dev shows main.dart)
 example/README.md
 example/lib/demo/
-example/lib/test_examples.dart
 example/media/
 example/analysis_options.yaml
 example/build/

@@ -6,6 +6,7 @@ typedef PinItemWidgetBuilder = Widget Function(BuildContext context, PinItemStat
 /// An enum that represents the state of a pin item.
 enum PinItemStateType {
   /// The default state of the pin item.
+  @Deprecated('Never produced by Pinput: an empty, unfocused pin is PinItemStateType.following.')
   initial,
 
   /// The state of the pin item when it is focused.

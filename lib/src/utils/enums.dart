@@ -10,6 +10,7 @@ enum PinputAutovalidateMode {
 }
 
 /// The method that is used to get the sms code on Android
+@Deprecated('Not used by Pinput. Pass an SmsRetriever to Pinput.smsRetriever instead.')
 enum AndroidSmsAutofillMethod {
   /// Disabled SMS autofill on Android
   none,

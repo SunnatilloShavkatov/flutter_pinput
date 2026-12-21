@@ -81,6 +81,62 @@ void main() {
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '123');
   });
 
+  testWidgets('does not restore an obscured pin', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        restorationScopeId: 'app',
+        home: Material(child: Pinput(restorationId: 'pin', obscureText: true)),
+      ),
+    );
+
+    await tester.enterText(find.byType(EditableText), '123');
+    await tester.pump();
+    await tester.restartAndRestore();
+
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
+  });
+
+  testWidgets('switching external controllers compares changes with the new controller', (WidgetTester tester) async {
+    final first = TextEditingController(text: '12');
+    final second = TextEditingController();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    final changes = <String>[];
+
+    await tester.pumpApp(Pinput(controller: first, onChanged: changes.add));
+    await tester.pumpApp(Pinput(controller: second, onChanged: changes.add));
+    second.text = '12';
+
+    expect(changes, ['12']);
+  });
+
+  testWidgets('Form sees a pin set through the controller', (WidgetTester tester) async {
+    final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    addTearDown(controller.dispose);
+    String? validated;
+
+    await tester.pumpApp(
+      Form(
+        key: formKey,
+        child: Pinput(
+          controller: controller,
+          pinputAutovalidateMode: PinputAutovalidateMode.disabled,
+          validator: (value) {
+            validated = value;
+            return null;
+          },
+        ),
+      ),
+    );
+    controller.setText('1234');
+    await tester.pump();
+    formKey.currentState!.validate();
+
+    expect(validated, '1234');
+    expect(tester.state<FormFieldState<String>>(find.byWidgetPredicate((w) => w is FormField<String>)).value, '1234');
+  });
+
   testWidgets('disposes smsRetriever when Pinput is removed', (WidgetTester tester) async {
     final retriever = FakeSmsRetriever(null);
 

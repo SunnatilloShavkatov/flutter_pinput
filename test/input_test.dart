@@ -125,8 +125,17 @@ void main() {
 
     setUp(() => clipboardReads = []);
 
+    // The clipboard check makes two platform calls (hasStrings, then getData).
+    Future<void> pumpClipboard(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+    }
+
     void mockClipboard(WidgetTester tester, String text) {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.hasStrings') {
+          return <String, dynamic>{'value': text.isNotEmpty};
+        }
         if (call.method == 'Clipboard.getData') {
           clipboardReads.add(text);
           return <String, dynamic>{'text': text};
@@ -140,7 +149,7 @@ void main() {
       mockClipboard(tester, '123456');
       String? found;
       await tester.pumpApp(Pinput(onClipboardFound: (value) => found = value));
-      await tester.pump();
+      await pumpClipboard(tester);
 
       expect(found, '123456');
     });
@@ -149,7 +158,7 @@ void main() {
       mockClipboard(tester, '12345');
       String? found;
       await tester.pumpApp(Pinput(onClipboardFound: (value) => found = value));
-      await tester.pump();
+      await pumpClipboard(tester);
 
       expect(clipboardReads, isNotEmpty);
       expect(found, isNull);
@@ -159,19 +168,83 @@ void main() {
       mockClipboard(tester, '123456');
       var calls = 0;
       await tester.pumpApp(Pinput(onClipboardFound: (_) => calls++));
-      await tester.pump();
+      await pumpClipboard(tester);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
+      await pumpClipboard(tester);
 
       expect(calls, 2);
+    });
+
+    testWidgets('is not called for a non-digit code with a number keyboard', (WidgetTester tester) async {
+      mockClipboard(tester, '12a456');
+      String? found;
+      await tester.pumpApp(Pinput(onClipboardFound: (value) => found = value));
+      await pumpClipboard(tester);
+
+      expect(found, isNull);
+    });
+
+    testWidgets('is not called for a code that inputFormatters would change', (WidgetTester tester) async {
+      mockClipboard(tester, '123456');
+      String? found;
+      await tester.pumpApp(
+        Pinput(
+          inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[1-5]'))],
+          onClipboardFound: (value) => found = value,
+        ),
+      );
+      await pumpClipboard(tester);
+
+      expect(found, isNull);
+    });
+
+    testWidgets('accepts letters with a text keyboard', (WidgetTester tester) async {
+      mockClipboard(tester, 'ab12cd');
+      String? found;
+      await tester.pumpApp(Pinput(keyboardType: TextInputType.text, onClipboardFound: (value) => found = value));
+      await pumpClipboard(tester);
+
+      expect(found, 'ab12cd');
+    });
+
+    testWidgets('does not read an empty clipboard', (WidgetTester tester) async {
+      mockClipboard(tester, '');
+      await tester.pumpApp(Pinput(onClipboardFound: (_) {}));
+      await pumpClipboard(tester);
+
+      expect(clipboardReads, isEmpty);
+    });
+
+    testWidgets('does not read the clipboard when Pinput is disabled', (WidgetTester tester) async {
+      mockClipboard(tester, '123456');
+      await tester.pumpApp(Pinput(enabled: false, onClipboardFound: (_) {}));
+      await pumpClipboard(tester);
+
+      expect(clipboardReads, isEmpty);
+    });
+
+    testWidgets('does not read the clipboard on resume once a pin is entered', (WidgetTester tester) async {
+      mockClipboard(tester, '123456');
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpApp(Pinput(controller: controller, onClipboardFound: (_) {}));
+      await pumpClipboard(tester);
+      controller.setText('12');
+      clipboardReads.clear();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpClipboard(tester);
+
+      expect(clipboardReads, isEmpty);
     });
 
     testWidgets('does not read the clipboard without onClipboardFound', (WidgetTester tester) async {
       mockClipboard(tester, '123456');
       await tester.pumpApp(const Pinput());
-      await tester.pump();
+      await pumpClipboard(tester);
 
       expect(clipboardReads, isEmpty);
     });

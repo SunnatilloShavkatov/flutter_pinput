@@ -48,12 +48,13 @@ part 'widgets/widgets.dart';
 /// - Obscuring Widget
 /// - Haptic Feedback
 /// - Close Keyboard After Completion
-/// - Beautiful [Examples](https://github.com/Tkko/Flutter_PinPut/tree/master/example/lib/demo)
+/// - Beautiful [Examples](https://github.com/SunnatilloShavkatov/flutter_pinput/tree/master/example/lib/demo)
 class Pinput extends StatefulWidget {
   /// Creates a PinPut widget
   const new({
     this.length = PinputConstants._defaultLength,
     this.smsRetriever,
+    this.listenForMultipleSmsCodes = false,
     this.defaultPinTheme,
     this.focusedPinTheme,
     this.submittedPinTheme,
@@ -87,7 +88,7 @@ class Pinput extends StatefulWidget {
     this.isCursorAnimationEnabled = true,
     this.enableIMEPersonalizedLearning = false,
     this.enableInteractiveSelection,
-    this.enableSuggestions = true,
+    this.enableSuggestions = false,
     this.hapticFeedbackType = HapticFeedbackType.disabled,
     this.closeKeyboardWhenCompleted = true,
     this.keyboardType = TextInputType.number,
@@ -125,6 +126,7 @@ class Pinput extends StatefulWidget {
   new builder({
     required PinItemWidgetBuilder builder,
     this.smsRetriever,
+    this.listenForMultipleSmsCodes = false,
     this.length = PinputConstants._defaultLength,
     this.onChanged,
     this.onCompleted,
@@ -145,7 +147,7 @@ class Pinput extends StatefulWidget {
     this.autofocus = false,
     this.enableIMEPersonalizedLearning = false,
     this.enableInteractiveSelection = false,
-    this.enableSuggestions = true,
+    this.enableSuggestions = false,
     this.hapticFeedbackType = HapticFeedbackType.disabled,
     this.closeKeyboardWhenCompleted = true,
     this.keyboardType = TextInputType.number,
@@ -218,7 +220,19 @@ class Pinput extends StatefulWidget {
   /// By default Android autofill is Disabled, you can enable it by passing [smsRetriever]
   /// SmsRetriever exposes methods to listen for incoming SMS and extract code from it
   /// Recommended package to get sms code on Android is smart_auth https://pub.dev/packages/smart_auth
+  ///
+  /// Pinput owns the retriever: it calls [SmsRetriever.dispose] when Pinput is removed or the retriever is
+  /// replaced. Create it once (in `initState`, not in `build`, where every rebuild would restart listening) and
+  /// don't share one instance between several Pinputs. To listen again after a code is resent, pass a new
+  /// instance or set [listenForMultipleSmsCodes].
+  ///
+  /// A code is entered only when it has [length] characters, only digits for a number [keyboardType] and
+  /// passes [inputFormatters] unchanged.
   final SmsRetriever? smsRetriever;
+
+  /// If true, Pinput calls [SmsRetriever.getSmsCode] again after each received SMS, so a resent code is
+  /// entered too. Listening stops when [SmsRetriever.getSmsCode] returns null or throws.
+  final bool listenForMultipleSmsCodes;
 
   /// Fires when user completes pin input
   final ValueChanged<String>? onCompleted;
@@ -371,15 +385,23 @@ class Pinput extends StatefulWidget {
   final Iterable<String>? autofillHints;
 
   /// See [EditableText.enableSuggestions]
+  ///
+  /// Defaults to false: keyboard suggestions should not show or learn pins and one-time codes.
   final bool enableSuggestions;
 
   /// See [EditableText.selectionControls]
   final TextSelectionControls? selectionControls;
 
   /// See [TextField.restorationId]
+  ///
+  /// Ignored while [obscureText] is true: an obscured pin is never written to the restoration data.
   final String? restorationId;
 
-  /// Fires when clipboard has text of Pinput's length
+  /// Fires when the clipboard holds a code this Pinput accepts: [length] characters, digits only for a number
+  /// [keyboardType], unchanged by [inputFormatters].
+  ///
+  /// The clipboard is read when Pinput is created and each time the app resumes, only while Pinput is enabled
+  /// and empty. Leave it null to never read the clipboard.
   final ValueChanged<String>? onClipboardFound;
 
   /// Use haptic feedback everytime user types on keyboard
@@ -472,6 +494,7 @@ class Pinput extends StatefulWidget {
       ..add(DiagnosticsProperty<TextEditingController>('controller', controller, defaultValue: null))
       ..add(DiagnosticsProperty<FocusNode>('focusNode', focusNode, defaultValue: null))
       ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(DiagnosticsProperty<bool>('listenForMultipleSmsCodes', listenForMultipleSmsCodes, defaultValue: false))
       ..add(DiagnosticsProperty<bool>('closeKeyboardWhenCompleted', closeKeyboardWhenCompleted, defaultValue: true))
       ..add(DiagnosticsProperty<TextInputType>('keyboardType', keyboardType, defaultValue: TextInputType.number))
       ..add(DiagnosticsProperty<int>('length', length, defaultValue: PinputConstants._defaultLength))
@@ -521,7 +544,7 @@ class Pinput extends StatefulWidget {
       ..add(DiagnosticsProperty<bool>('toolbarEnabled', toolbarEnabled, defaultValue: true))
       ..add(DiagnosticsProperty<bool>('showCursor', showCursor, defaultValue: true))
       ..add(DiagnosticsProperty<String>('obscuringCharacter', obscuringCharacter, defaultValue: '•'))
-      ..add(DiagnosticsProperty<bool>('enableSuggestions', enableSuggestions, defaultValue: true))
+      ..add(DiagnosticsProperty<bool>('enableSuggestions', enableSuggestions, defaultValue: false))
       ..add(
         DiagnosticsProperty<List<TextInputFormatter>>(
           'inputFormatters',
