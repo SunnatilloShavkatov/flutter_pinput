@@ -2,7 +2,7 @@
 
 > `flutter_pinput` provides `Pinput`, a customizable PIN code and OTP (one-time code) input field for Flutter with
 > iOS and Android SMS autofill, clipboard paste, form validation and custom keyboard support. Built on the decoupled
-> `material_ui` / `cupertino_ui` packages. Version 2.1.0, Flutter >=3.47.0, Dart >=3.13.0, MIT.
+> `material_ui` / `cupertino_ui` packages. Version 2.1.1, Flutter >=3.47.0, Dart >=3.13.0, MIT.
 
 This file is for AI coding agents that add `flutter_pinput` to an app. To change the package itself, read `AGENTS.md`
 in the repository instead.

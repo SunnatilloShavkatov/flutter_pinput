@@ -1,5 +1,5 @@
 name: flutter_pinput
-version: 2.1.0
+version: 2.1.1
 description: "Pinput: customizable PIN code and OTP input field for Flutter with iOS and Android SMS autofill, clipboard paste, form validation and custom keyboard support."
 homepage: https://github.com/SunnatilloShavkatov/flutter_pinput.git
 repository: https://github.com/SunnatilloShavkatov/flutter_pinput.git

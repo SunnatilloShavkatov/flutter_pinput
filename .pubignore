@@ -8,7 +8,8 @@
 .vscode/
 *.iml
 .DS_Store
-analysis_options.yaml
+# analysis_options.yaml is published on purpose: it carries `formatter: page_width: 120`; without it
+# pub.dev formats at 80 columns and the "static analysis" score drops.
 pubspec.lock
 
 # Agent guides for maintainers (llms.txt stays in the package for agents that use it)

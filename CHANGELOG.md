@@ -1,3 +1,8 @@
+## 2.1.1
+
+* Chore: Publish `analysis_options.yaml` so pub.dev formats with the package page width (120); restores the full
+  static analysis score.
+
 ## 2.1.0
 
 * Security: SMS and clipboard codes are entered only when they have `length` characters, only digits for a number
